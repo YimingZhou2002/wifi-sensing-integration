@@ -27,7 +27,7 @@ class UT_HAR_LeNet(nn.Module):
     def __init__(self):
         super(UT_HAR_LeNet,self).__init__()
         self.encoder = nn.Sequential(
-            #input size: (1,250,90)
+            
             nn.Conv2d(1,32,7,stride=(3,1)),
             nn.ReLU(True),
             nn.MaxPool2d(2),
@@ -231,13 +231,13 @@ class UT_HAR_CNN_GRU(nn.Module):
     def __init__(self):
         super(UT_HAR_CNN_GRU,self).__init__()
         self.encoder = nn.Sequential(
-            #input size: (250,90)
+            
             nn.Conv1d(250,250,12,3),
             nn.ReLU(True),
             nn.Conv1d(250,250,5,2),
             nn.ReLU(True),
             nn.Conv1d(250,250,5,1)
-            # 250 x 8
+            
         )
         self.gru = nn.GRU(8,128,num_layers=1)
         self.classifier = nn.Sequential(
@@ -246,12 +246,12 @@ class UT_HAR_CNN_GRU(nn.Module):
             nn.Softmax(dim=1)
         )
     def forward(self,x):
-        # batch x 1 x 250 x 90
+        
         x = x.view(-1,250,90)
         x = self.encoder(x)
-        # batch x 250 x 8
+        
         x = x.permute(1,0,2)
-        # 250 x batch x 8
+        
         _, ht = self.gru(x)
         outputs = self.classifier(ht[-1])
         return outputs
@@ -297,7 +297,7 @@ class MultiHeadAttention(nn.Module):
         scaling = self.emb_size ** (1/2)
         att = F.softmax(energy, dim=-1) / scaling
         att = self.att_drop(att)
-        # sum up over the third axis
+        
         out = torch.einsum('bhal, bhlv -> bhav ', att, values)
         out = rearrange(out, "b h n d -> b n (h d)")
         out = self.projection(out)

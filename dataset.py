@@ -24,18 +24,11 @@ def UT_HAR_dataset(root_dir):
     return WiFi_data
 
 
-# dataset: /class_name/xx.mat
 class CSI_Dataset(Dataset):
-    """CSI dataset."""
+    
 
     def __init__(self, root_dir, modal='CSIamp', transform=None, few_shot=False, k=5, single_trace=True):
-        """
-        Args:
-            root_dir (string): Directory with all the images.
-            modal (CSIamp/CSIphase): CSI data modal
-            transform (callable, optional): Optional transform to be applied
-                on a sample.
-        """
+        
         self.root_dir = root_dir
         self.modal=modal
         self.transform = transform
@@ -54,10 +47,10 @@ class CSI_Dataset(Dataset):
         y = self.category[sample_dir.split('/')[-2]]
         x = sio.loadmat(sample_dir)[self.modal]
         
-        # normalize
+        
         x = (x - 42.3199)/4.9802
         
-        # sampling: 2000 -> 500
+        
         x = x[:,::4]
         x = x.reshape(3, 114, 500)
         
@@ -87,13 +80,13 @@ class Widar_Dataset(Dataset):
         y = self.category[sample_dir.split('/')[-2]]
         x = np.genfromtxt(sample_dir, delimiter=',')
         
-        # normalize
+        
         x = (x - 0.0025)/0.0119
         
-        # reshape: 22,400 -> 22,20,20
+        
         x = x.reshape(22,20,20)
-        # interpolate from 20x20 to 32x32
-        # x = self.reshape(x)
+        
+        
         x = torch.FloatTensor(x)
 
         return x,y

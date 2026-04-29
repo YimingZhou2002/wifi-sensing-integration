@@ -47,7 +47,6 @@ class MLP_encoder(nn.Module):
             return x
 
 
-
 class CNN_Parrallel(nn.Module):
     def __init__(self):
         super(CNN_Parrallel, self).__init__()
@@ -75,7 +74,7 @@ class CNN_encoder(nn.Module):
     def __init__(self,hidden_states = 256):
         super(CNN_encoder, self).__init__()
         self.encoder = nn.Sequential(
-            #input size: (3,114,500)
+            
             nn.Conv2d(3,32,(15,23),stride=9),
             nn.ReLU(True),
             nn.Conv2d(32,64,3,stride=(1,3)),
@@ -92,7 +91,7 @@ class CNN_encoder(nn.Module):
 
     def forward(self, x, flag='unsupervised'):
         x = self.encoder(x)
-        # classifier
+        
         x = x.view(-1, self.conv_channel*self.conv_feat_num)
         
         if flag == 'supervised':
@@ -100,7 +99,6 @@ class CNN_encoder(nn.Module):
         else:
             x = self.bn(self.mapping(x))
             return x
-
 
 
 class Bottleneck(nn.Module):
@@ -130,10 +128,10 @@ class Bottleneck(nn.Module):
         x = self.conv3(x)
         x = self.batch_norm3(x)
         
-        #downsample if needed
+        
         if self.i_downsample is not None:
             identity = self.i_downsample(identity)
-        #add identity
+        
         x+=identity
         x=self.relu(x)
         
@@ -170,7 +168,7 @@ class ResNet_Parrallel(nn.Module):
     def __init__(self,ResBlock, layer_list):
         super(ResNet_Parrallel, self).__init__()
         self.encoder_1 = ResNet_encoder(ResBlock, layer_list)
-        self.encoder_2 = ResNet_encoder(ResBlock, layer_list) # output: after BN
+        self.encoder_2 = ResNet_encoder(ResBlock, layer_list) 
         
         self.classifier = nn.Linear(512*ResBlock.expansion, 14)
 
@@ -223,7 +221,7 @@ class ResNet_encoder(nn.Module):
         x = self.layer3(x)
         x = self.layer4(x)
         x = self.avgpool(x)
-        # classifier
+        
         x = x.reshape(x.shape[0], -1)
         
         if flag == 'supervised':
@@ -258,7 +256,6 @@ def ResNet101_Parrallel():
     return ResNet_Parrallel(Bottleneck, [3,4,23,3])
 
 
-
 class RNN_Parrallel(nn.Module):
     def __init__(self):
         super(RNN_Parrallel, self).__init__()
@@ -291,7 +288,7 @@ class RNN_encoder(nn.Module):
         x = x.view(-1,342,500)
         x = x.permute(2,0,1)
         _, ht = self.encoder(x)
-        # classifier
+        
         x = ht[-1]
         
         if flag == 'supervised':
@@ -299,7 +296,6 @@ class RNN_encoder(nn.Module):
         else:
             x = self.bn(self.mapping(x))
             return x
-
 
 
 class GRU_Parrallel(nn.Module):
@@ -334,7 +330,7 @@ class GRU_encoder(nn.Module):
         x = x.view(-1,342,500)
         x = x.permute(2,0,1)
         _, ht = self.encoder(x)
-        # classifier
+        
         x = ht[-1]
         
         if flag == 'supervised':
@@ -342,7 +338,6 @@ class GRU_encoder(nn.Module):
         else:
             x = self.bn(self.mapping(x))
             return x
-
 
 
 class LSTM_Parrallel(nn.Module):
@@ -377,7 +372,7 @@ class LSTM_encoder(nn.Module):
         x = x.view(-1,342,500)
         x = x.permute(2,0,1)
         _, (ht,ct) = self.encoder(x)
-        # classifier
+        
         x = ht[-1]
         
         if flag == 'supervised':
@@ -385,7 +380,6 @@ class LSTM_encoder(nn.Module):
         else:
             x = self.bn(self.mapping(x))
             return x
-
 
 
 class BiLSTM_Parrallel(nn.Module):
@@ -420,7 +414,7 @@ class BiLSTM_encoder(nn.Module):
         x = x.view(-1,342,500)
         x = x.permute(2,0,1)
         _, (ht,ct) = self.encoder(x)
-        # classifier
+        
         x = ht[-1]
         
         if flag == 'supervised':
@@ -428,7 +422,6 @@ class BiLSTM_encoder(nn.Module):
         else:
             x = self.bn(self.mapping(x))
             return x
-
 
 
 class CNN_GRU_Parrallel(nn.Module):
@@ -474,23 +467,23 @@ class CNN_GRU_encoder(nn.Module):
 
     def forward(self, x, flag='unsupervised'):
         batch_size = len(x)
-        # batch x 3 x 114 x 500
+        
         x = x.view(batch_size,3*114,500)
         x = x.permute(0,2,1)
-        # batch x 500 x 342
+        
         x = x.reshape(batch_size*500,1, 3*114)
-        # (batch x 500) x 1 x 342
+        
         x = self.encoder(x)
-        # (batch x 500) x 32 x 8
-        # try 32, (32x8)
+        
+        
         x = x.permute(0,2,1)
         x = self.mean(x)
         x = x.reshape(batch_size, 500, 8)
-        # batch x 500 x 8
+        
         x = x.permute(1,0,2)
-        # 500 x batch x 8
+        
         _, ht = self.gru(x)
-        # classifier
+        
         x = ht[-1]
         
         if flag == 'supervised':
@@ -498,7 +491,6 @@ class CNN_GRU_encoder(nn.Module):
         else:
             x = self.bn(self.mapping(x))
             return x
-
 
 
 class PatchEmbedding(nn.Module):
@@ -542,7 +534,7 @@ class MultiHeadAttention(nn.Module):
         scaling = self.emb_size ** (1/2)
         att = F.softmax(energy, dim=-1) / scaling
         att = self.att_drop(att)
-        # sum up over the third axis
+        
         out = torch.einsum('bhal, bhlv -> bhav ', att, values)
         out = rearrange(out, "b h n d -> b n (h d)")
         out = self.projection(out)

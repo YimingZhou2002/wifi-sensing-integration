@@ -12,7 +12,7 @@ def load_data_n_model(dataset_name, model_name, root):
         data = UT_HAR_dataset(root)
         train_set = torch.utils.data.TensorDataset(data['X_train'],data['y_train'])
         test_set = torch.utils.data.TensorDataset(torch.cat((data['X_val'],data['X_test']),0),torch.cat((data['y_val'],data['y_test']),0))
-        train_loader = torch.utils.data.DataLoader(train_set,batch_size=64,shuffle=True, drop_last=True) # drop_last=True
+        train_loader = torch.utils.data.DataLoader(train_set,batch_size=64,shuffle=True, drop_last=True) 
         test_loader = torch.utils.data.DataLoader(test_set,batch_size=256,shuffle=False)
         if model_name == 'MLP':
             print("using model: MLP")
@@ -21,19 +21,19 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'LeNet':
             print("using model: LeNet")
             model = UT_HAR_LeNet()
-            train_epoch = 200 #40
+            train_epoch = 200 
         elif model_name == 'ResNet18':
             print("using model: ResNet18")
             model = UT_HAR_ResNet18()
-            train_epoch = 200 #70
+            train_epoch = 200 
         elif model_name == 'ResNet50':
             print("using model: ResNet50")
             model = UT_HAR_ResNet50()
-            train_epoch = 200 #100
+            train_epoch = 200 
         elif model_name == 'ResNet101':
             print("using model: ResNet101")
             model = UT_HAR_ResNet101()
-            train_epoch = 200 #100
+            train_epoch = 200 
         elif model_name == 'RNN':
             print("using model: RNN")
             model = UT_HAR_RNN()
@@ -53,11 +53,11 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'CNN+GRU':
             print("using model: CNN+GRU")
             model = UT_HAR_CNN_GRU()
-            train_epoch = 200 #20
+            train_epoch = 200 
         elif model_name == 'ViT':
             print("using model: ViT")
             model = UT_HAR_ViT()
-            train_epoch = 200 #100
+            train_epoch = 200 
         return train_loader, test_loader, model, train_epoch
     
     
@@ -69,19 +69,19 @@ def load_data_n_model(dataset_name, model_name, root):
         if model_name == 'MLP':
             print("using model: MLP")
             model = NTU_Fi_MLP(num_classes)
-            train_epoch = 50 #15
+            train_epoch = 50 
         elif model_name == 'LeNet':
             print("using model: LeNet")
             model = NTU_Fi_LeNet(num_classes)
-            train_epoch = 50 #20
+            train_epoch = 50 
         elif model_name == 'ResNet18':
             print("using model: ResNet18")
             model = NTU_Fi_ResNet18(num_classes)
-            train_epoch = 50 #30
+            train_epoch = 50 
         elif model_name == 'ResNet50':
             print("using model: ResNet50")
             model = NTU_Fi_ResNet50(num_classes)
-            train_epoch = 50 #40
+            train_epoch = 50 
         elif model_name == 'ResNet101':
             print("using model: ResNet101")
             model = NTU_Fi_ResNet101(num_classes)
@@ -93,7 +93,7 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'GRU':
             print("using model: GRU")
             model = NTU_Fi_GRU(num_classes)
-            train_epoch = 50 #40
+            train_epoch = 50 
         elif model_name == 'LSTM':
             print("using model: LSTM")
             model = NTU_Fi_LSTM(num_classes)
@@ -105,7 +105,7 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'CNN+GRU':
             print("using model: CNN+GRU")
             model = NTU_Fi_CNN_GRU(num_classes)
-            train_epoch = 200 #20
+            train_epoch = 200 
         elif model_name == 'ViT':
             print("using model: ViT")
             model = NTU_Fi_ViT(num_classes=num_classes)
@@ -121,11 +121,11 @@ def load_data_n_model(dataset_name, model_name, root):
         if model_name == 'MLP':
             print("using model: MLP")
             model = NTU_Fi_MLP(num_classes)
-            train_epoch = 30 #10
+            train_epoch = 30 
         elif model_name == 'LeNet':
             print("using model: LeNet")
             model = NTU_Fi_LeNet(num_classes)
-            train_epoch = 30 #10
+            train_epoch = 30 
         elif model_name == 'ResNet18':
             print("using model: ResNet18")
             model = NTU_Fi_ResNet18(num_classes)
@@ -133,7 +133,7 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'ResNet50':
             print("using model: ResNet50")
             model = NTU_Fi_ResNet50(num_classes)
-            train_epoch = 30 #40
+            train_epoch = 30 
         elif model_name == 'ResNet101':
             print("using model: ResNet101")
             model = NTU_Fi_ResNet101(num_classes)
@@ -145,19 +145,19 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'GRU':
             print("using model: GRU")
             model = NTU_Fi_GRU(num_classes)
-            train_epoch = 30 #20
+            train_epoch = 30 
         elif model_name == 'LSTM':
             print("using model: LSTM")
             model = NTU_Fi_LSTM(num_classes)
-            train_epoch = 30 #20
+            train_epoch = 30 
         elif model_name == 'BiLSTM':
             print("using model: BiLSTM")
             model = NTU_Fi_BiLSTM(num_classes)
-            train_epoch = 30 #20
+            train_epoch = 30 
         elif model_name == 'CNN+GRU':
             print("using model: CNN+GRU")
             model = NTU_Fi_CNN_GRU(num_classes)
-            train_epoch = 100 #20
+            train_epoch = 100 
         elif model_name == 'ViT':
             print("using model: ViT")
             model = NTU_Fi_ViT(num_classes=num_classes)
@@ -172,11 +172,11 @@ def load_data_n_model(dataset_name, model_name, root):
         if model_name == 'MLP':
             print("using model: MLP")
             model = Widar_MLP(num_classes)
-            train_epoch = 30 #20
+            train_epoch = 30 
         elif model_name == 'LeNet':
             print("using model: LeNet")
             model = Widar_LeNet(num_classes)
-            train_epoch = 100 #40
+            train_epoch = 100 
         elif model_name == 'ResNet18':
             print("using model: ResNet18")
             model = Widar_ResNet18(num_classes)
@@ -184,7 +184,7 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'ResNet50':
             print("using model: ResNet50")
             model = Widar_ResNet50(num_classes)
-            train_epoch = 100 #40
+            train_epoch = 100 
         elif model_name == 'ResNet101':
             print("using model: ResNet101")
             model = Widar_ResNet101(num_classes)
@@ -200,7 +200,7 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'LSTM':
             print("using model: LSTM")
             model = Widar_LSTM(num_classes)
-            train_epoch = 200 #20
+            train_epoch = 200 
         elif model_name == 'BiLSTM':
             print("using model: BiLSTM")
             model = Widar_BiLSTM(num_classes)
@@ -208,7 +208,7 @@ def load_data_n_model(dataset_name, model_name, root):
         elif model_name == 'CNN+GRU':
             print("using model: CNN+GRU")
             model = Widar_CNN_GRU(num_classes)
-            train_epoch = 200 #20
+            train_epoch = 200 
         elif model_name == 'ViT':
             print("using model: ViT")
             model = Widar_ViT(num_classes=num_classes)

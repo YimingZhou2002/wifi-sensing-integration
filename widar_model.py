@@ -24,7 +24,7 @@ class Widar_LeNet(nn.Module):
     def __init__(self, num_classes):
         super(Widar_LeNet,self).__init__()
         self.encoder = nn.Sequential(
-            #input size: (22,20,20)
+            
             nn.Conv2d(22,32,6,stride=2),
             nn.ReLU(True),
             nn.Conv2d(32,64,3,stride=1),
@@ -70,10 +70,10 @@ class Bottleneck(nn.Module):
         x = self.conv3(x)
         x = self.batch_norm3(x)
         
-        #downsample if needed
+        
         if self.i_downsample is not None:
             identity = self.i_downsample(identity)
-        #add identity
+        
         x+=identity
         x=self.relu(x)
         
@@ -249,17 +249,17 @@ class Widar_CNN_GRU(nn.Module):
         )
     def forward(self,x):
         batch_size = len(x)
-        # batch x 22 x 20 x 20
+        
         x = x.view(batch_size*22,1,20,20)
-        # 22*batch x 1 x 20 x 20
+        
         x = self.encoder(x)
-        # 22*batch x 16 x 3 x 3
+        
         x = x.view(-1,16*3*3)
         x = self.fc(x)
-        # 22*batch x 64
+        
         x = x.view(-1,22,64)
         x = x.permute(1,0,2)
-        # 22 x batch x 64
+        
         _, ht = self.gru(x)
         outputs = self.classifier(ht[-1])
         return outputs
@@ -305,7 +305,7 @@ class MultiHeadAttention(nn.Module):
         scaling = self.emb_size ** (1/2)
         att = F.softmax(energy, dim=-1) / scaling
         att = self.att_drop(att)
-        # sum up over the third axis
+        
         out = torch.einsum('bhal, bhlv -> bhav ', att, values)
         out = rearrange(out, "b h n d -> b n (h d)")
         out = self.projection(out)

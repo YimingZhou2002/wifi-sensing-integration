@@ -25,20 +25,20 @@ class EntLoss(nn.Module):
         sharpened_probs2 = torch.nn.functional.softmax(feat2/self.args.tau, dim=-1)
         loss['eh'] = 0.5 * (EH(sharpened_probs1, self.args) + EH(sharpened_probs2, self.args))
 
-        # whether use historical data
+        
         loss['he'] = 0.5 * (HE(sharpened_probs1, self.args) + HE(sharpened_probs2, self.args))
         
-        # TWIST Loss
+        
         loss['final'] = loss['kl'] + ((1+self.lam1)*loss['eh'] - self.lam2*loss['he'])
         
-        #########################################################################
-        # probability distribution (PKT by Kernel Density Estimation)
+        
+        
         loss['kde'] = cosine_similarity_loss(feat1, feat2)
         
-        # nuclear-norm
+        
         loss['n-norm'] = -0.5 * (torch.norm(sharpened_probs1,'nuc')+torch.norm(sharpened_probs2,'nuc')) * 0.001        
         
-        loss['final-kde'] = loss['kde'] * 100 + loss['final']#+ loss['n-norm']
+        loss['final-kde'] = loss['kde'] * 100 + loss['final']
 
         return loss
 
@@ -63,7 +63,7 @@ def EH(probs, args):
     return mean
 
 def cosine_similarity_loss(output_net, target_net, eps=0.0000001):
-    # Normalize each vector by its norm
+    
     output_net_norm = torch.sqrt(torch.sum(output_net ** 2, dim=1, keepdim=True))
     output_net = output_net / (output_net_norm + eps)
     output_net[output_net != output_net] = 0
@@ -72,19 +72,19 @@ def cosine_similarity_loss(output_net, target_net, eps=0.0000001):
     target_net = target_net / (target_net_norm + eps)
     target_net[target_net != target_net] = 0
 
-    # Calculate the cosine similarity
+    
     model_similarity = torch.mm(output_net, output_net.transpose(0, 1))
     target_similarity = torch.mm(target_net, target_net.transpose(0, 1))
 
-    # Scale cosine similarity to 0..1
+    
     model_similarity = (model_similarity + 1.0) / 2.0
     target_similarity = (target_similarity + 1.0) / 2.0
 
-    # Transform them into probabilities
+    
     model_similarity = model_similarity / torch.sum(model_similarity, dim=1, keepdim=True)
     target_similarity = target_similarity / torch.sum(target_similarity, dim=1, keepdim=True)
 
-    # Calculate the KL-divergence
+    
     loss = torch.mean(target_similarity * torch.log((target_similarity + eps) / (model_similarity + eps)))
 
     return loss
@@ -121,8 +121,8 @@ def main():
     unsupervised_train_loader, supervised_train_loader, test_dataloader, model = load_unsupervised_data_n_model(args.model,root)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")   
     model.to(device)
-    #######################################
-    # self-supervised training
+    
+    
     print ('Self-supervised encoder training')
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=args.weight_decay)
     for epoch in range(100):
@@ -137,7 +137,7 @@ def main():
                     x1 = gaussian_noise(x, random.uniform(0, 2.0))
                     x2 = gaussian_noise(x, random.uniform(0.1, 2.0))
 
-                    # ===================forward=====================
+                    
                     feat_x1, feat_x2 = model(x1, x2)
                     loss = criterion(feat_x1, feat_x2)
                     loss_kl = loss['kl']
@@ -146,11 +146,11 @@ def main():
                     loss_kde = loss['kde']
                     loss = loss['final-kde']
 
-                    # ===================backward====================
+                    
                     optimizer.zero_grad()
                     loss.backward()
                     optimizer.step()
-                    # ===================log========================
+                    
                     total_loss += loss.data
                     kl_loss += loss_kl.data
                     eh_loss += loss_eh.data
@@ -158,10 +158,10 @@ def main():
                     kde_loss += loss_kde.data
             print('epoch [{}/{}], total loss:{:.4f},kl loss:{:.4f},eh loss:{:.4f},he loss:{:.4f},kde loss:{:.4f}'
                     .format(epoch+1,100, total_loss, kl_loss, eh_loss, he_loss, kde_loss))
-    #######################################
+    
 
-    #######################################
-    # test
+    
+    
     def test():
         model.eval()
         correct_1, correct_2 = 0, 0
@@ -179,10 +179,10 @@ def main():
                 correct_2 += (pred_2 == y).sum().item()
 
         print('Test accuracy: {:.2f}%, {:.2f}%'.format(100 * correct_1 / total, 100 * correct_2 / total))
-    #######################################
+    
 
-    ##################################
-    # supervised learning
+    
+    
     print ('Supervised classifier training')
     optimizer_supervised = torch.optim.Adam(model.classifier.parameters(), lr=learning_rate, weight_decay=1e-5)
     ce_criterion = nn.CrossEntropyLoss()
@@ -196,22 +196,22 @@ def main():
             y = y.type(torch.LongTensor)
             y = y.to(device)
 
-            # ===================forward=====================
+            
             y1, y2 = model(x, x, flag='supervised')
             loss = ce_criterion(y1, y) + ce_criterion(y2, y)
 
-            # ===================backward====================
+            
             optimizer_supervised.zero_grad()
             loss.backward()
             optimizer_supervised.step()
-        # ===================log========================
+        
         total_loss += loss.data
         print('epoch [{}/{}], loss:{:.6f}'
             .format(epoch+1, 300, total_loss))
-        # test
+        
         if epoch > 250:
             test()
-    ##################################
+    
     return
 
 if __name__ == "__main__":

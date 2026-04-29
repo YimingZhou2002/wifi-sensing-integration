@@ -26,7 +26,7 @@ class NTU_Fi_LeNet(nn.Module):
     def __init__(self, num_classes):
         super(NTU_Fi_LeNet,self).__init__()
         self.encoder = nn.Sequential(
-            #input size: (3,114,500)
+            
             nn.Conv2d(3,32,(15,23),stride=9),
             nn.ReLU(True),
             nn.Conv2d(32,64,3,stride=(1,3)),
@@ -73,10 +73,10 @@ class Bottleneck(nn.Module):
         x = self.conv3(x)
         x = self.batch_norm3(x)
         
-        #downsample if needed
+        
         if self.i_downsample is not None:
             identity = self.i_downsample(identity)
-        #add identity
+        
         x+=identity
         x=self.relu(x)
         
@@ -177,8 +177,6 @@ def NTU_Fi_ResNet101(num_classes):
     return NTU_Fi_ResNet(Bottleneck, [3,4,23,3], num_classes = num_classes)
 
 
-
-
 class NTU_Fi_RNN(nn.Module):
     def __init__(self,num_classes):
         super(NTU_Fi_RNN,self).__init__()
@@ -250,20 +248,20 @@ class NTU_Fi_CNN_GRU(nn.Module):
         )
     def forward(self,x):
         batch_size = len(x)
-        # batch x 3 x 114 x 500
+        
         x = x.view(batch_size,3*114,500)
         x = x.permute(0,2,1)
-        # batch x 500 x 342
+        
         x = x.reshape(batch_size*500,1, 3*114)
-        # (batch x 500) x 1 x 342
+        
         x = self.encoder(x)
-        # (batch x 500) x 32 x 8
+        
         x = x.permute(0,2,1)
         x = self.mean(x)
         x = x.reshape(batch_size, 500, 8)
-        # batch x 500 x 8
+        
         x = x.permute(1,0,2)
-        # 500 x batch x 8
+        
         _, ht = self.gru(x)
         outputs = self.classifier(ht[-1])
         return outputs
@@ -310,7 +308,7 @@ class MultiHeadAttention(nn.Module):
         scaling = self.emb_size ** (1/2)
         att = F.softmax(energy, dim=-1) / scaling
         att = self.att_drop(att)
-        # sum up over the third axis
+        
         out = torch.einsum('bhal, bhlv -> bhav ', att, values)
         out = rearrange(out, "b h n d -> b n (h d)")
         out = self.projection(out)
