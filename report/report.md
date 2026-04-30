@@ -261,119 +261,265 @@ This global view transforms WiFi sensing from a collection of isolated experimen
 
 ### **4.1 Standardized Input Interface**
 
-All processed data are mapped to fixed-size tensors, enabling:
+The core challenge in WiFi sensing is not only model accuracy, but also the strong heterogeneity of sensing data. CSI data may be collected from different WiFi platforms, antenna configurations, subcarrier settings, sampling lengths, environments, and task definitions. These differences make it difficult to compare models fairly and to determine whether performance improvements come from the model architecture, the preprocessing pipeline, or the sensing platform itself.
 
-- Consistent model input
-- Architecture reuse across datasets
+To address this problem, **Uni-Fi** adopts a data integration perspective and first defines a standardized input interface. All processed CSI data are mapped into fixed-size tensors:
+
+\[
+X \in \mathbb{R}^{N_a \times N_s \times T}
+\]
+
+where \(N_a\) denotes the number of antenna pairs or channels, \(N_s\) denotes the number of subcarriers, and \(T\) denotes the temporal packet length.
+
+This representation treats CSI as a unified spatial-temporal signal. The subcarrier dimension captures spatial propagation features, the temporal dimension captures motion dynamics caused by human activities, and the antenna dimension captures multi-channel observations from different propagation paths.
+
+This standardized interface performs **schema alignment** for WiFi sensing data. Different CSI tools and platforms may generate data with different shapes. For example, one platform may record fewer subcarriers, while another platform may provide higher-resolution CSI measurements. Without schema alignment, models trained on these datasets cannot be compared under the same input condition. Uni-Fi resolves this issue by converting heterogeneous CSI data into a consistent tensor schema through preprocessing operations such as normalization, truncation, padding, interpolation, reshaping, or convolutional projection.
+
+More importantly, the standardized input interface provides the basis for multimodal and multi-representation data fusion. In WiFi sensing, “modality” does not only refer to different sensors. It also includes different CSI representations, such as CSI amplitude, phase-related features, BVP representations, antenna-channel features, and temporal packet sequences.
+
+| Data Representation | Meaning | Role in Uni-Fi |
+|---|---|---|
+| CSI amplitude | Signal amplitude variation | Stable and commonly used for human activity recognition |
+| Phase difference | Inter-antenna phase relationship | Sensitive to subtle motion and useful for gesture recognition |
+| BVP representation | Body-coordinate velocity profile | Reduces environmental dependency and improves cross-domain robustness |
+| Antenna-channel features | Multi-path observations from different antenna pairs | Improves spatial resolution |
+| Temporal sequence | Consecutive CSI packets over time | Captures dynamic human motion patterns |
+
+Therefore, Uni-Fi’s standardized input interface is not merely a formatting step. It is a data integration mechanism that transforms heterogeneous WiFi sensing data into unified, comparable, and fusible computational objects.
 
 ### **4.2 Model-Agnostic Design**
 
-The system supports multiple model types without modifying the data pipeline:
+Uni-Fi decouples the data pipeline from the model architecture. Data cleaning, normalization, tensor construction, label mapping, train-test splitting, and metric computation are all independent of the downstream model. As a result, different model families can be connected to the same data interface without modifying the preprocessing pipeline.
 
-- MLP
-- CNN
-- RNN (LSTM, GRU)
-- Transformer
+The system supports multiple model types:
 
-This decoupling ensures that comparisons reflect model differences rather than data inconsistencies.
+| Model Type | Role in WiFi Sensing |
+|---|---|
+| MLP | Serves as a basic classifier after flattening CSI tensors |
+| CNN | Extracts local spatial-temporal patterns from subcarrier and time dimensions |
+| RNN | Models sequential dependencies in CSI packet streams |
+| LSTM | Captures longer-term temporal dependencies in human motion |
+| GRU | Provides lightweight temporal modeling with fewer parameters |
+| Transformer | Uses self-attention to model global relationships among CSI patches |
+
+This model-agnostic design is essential for fair comparison. In many WiFi sensing studies, different models are evaluated with different datasets, preprocessing methods, and input formats. As a result, it is difficult to determine whether performance differences are caused by the model itself or by data inconsistencies.
+
+Uni-Fi solves this problem by ensuring that all models receive the same type of input, follow the same preprocessing procedure, and are evaluated with the same metrics. This decoupling allows model comparisons to reflect architectural differences rather than inconsistencies in the data pipeline.
+
+---
 
 ## **5. Benchmark and Evaluation Framework**
 
 ### **5.1 Tasks**
 
-The framework supports multiple sensing tasks:
+Uni-Fi supports multiple WiFi sensing tasks and integrates them into a unified data integration and evaluation framework. Although these tasks have different label spaces and semantic meanings, they can all be abstracted as classification problems based on spatial-temporal perturbations in CSI signals.
 
-- Human activity recognition
-- Gesture recognition
-- Human identification
+The first task is **human activity recognition**. It aims to classify activities such as walking, running, falling, sitting down, standing up, and picking up objects. This task mainly relies on global temporal patterns and spatial propagation changes in CSI sequences.
+
+The second task is **gesture recognition**. It focuses on shorter and more fine-grained movements, such as pushing, pulling, sweeping, clapping, or drawing gestures. Compared with activity recognition, gesture recognition is more sensitive to local signal perturbations and therefore requires more fine-grained feature extraction.
+
+The third task is **human identification**. It recognizes individuals based on differences in gait, movement rhythm, body structure, and motion amplitude. This task requires the model not only to understand motion patterns, but also to distinguish subtle behavioral differences among users.
+
+From the data integration perspective, Uni-Fi does not treat these tasks as isolated problems. Instead, it organizes them under a unified schema and task-semantic space. This allows different tasks to share the same data processing pipeline, reuse model architectures, and support cross-task transfer learning.
 
 ### **5.2 Evaluation Metrics**
 
-We use a unified evaluation protocol:
+Uni-Fi uses a unified evaluation protocol that measures both sensing effectiveness and deployment feasibility.
 
-- **Accuracy**: prediction performance
-- **FLOPs**: computational cost
-- **Parameter size**: model complexity
+| Metric | Meaning | Role in the Data Integration Framework |
+|---|---|---|
+| Accuracy | Classification correctness | Measures prediction performance under unified input representation |
+| FLOPs | Floating-point operations | Measures computational cost and edge-deployment feasibility |
+| Parameter size | Number of model parameters | Measures model complexity, memory cost, and storage requirement |
 
-These metrics capture both effectiveness and deployability.
+Accuracy alone is not sufficient for evaluating WiFi sensing systems. In real-world scenarios, WiFi sensing models may need to run on routers, smart-home hubs, embedded devices, or other resource-constrained edge platforms. Therefore, computational cost and model size are also important.
+
+By reporting Accuracy, FLOPs, and Parameter size together, Uni-Fi evaluates not only whether a model is accurate, but also whether it is deployable.
 
 ### **5.3 Experimental Protocol**
 
-To ensure fairness:
+To ensure fairness, Uni-Fi follows a unified experimental protocol.
 
-- All models use identical preprocessing
-- Input formats are standardized
-- Evaluation metrics are consistent
+All models use identical preprocessing, including CSI cleaning, feature extraction, normalization, tensor construction, input-size alignment, and train-test splitting. All models receive standardized tensor inputs and are evaluated using the same metrics.
 
-This eliminates confounding factors in comparison.
+This protocol eliminates major confounding factors in model comparison. If different models were evaluated with different preprocessing pipelines or input formats, the results would not reveal the true effect of model design. Uni-Fi fixes the data pipeline and evaluation protocol so that comparisons are more reliable.
+
+The following table summarizes the integrated datasets used in the Uni-Fi benchmark.
+
+| Dataset | Platform | Task | Number of Classes | Input Shape | Training Samples | Testing Samples |
+|---|---|---:|---:|---:|---:|---:|
+| UT-HAR | Intel 5300 NIC | Human Activity Recognition | 7 | \(3 \times 30 \times 250\) | 3977 | 996 |
+| Widar | Intel 5300 NIC | Gesture Recognition | 22 | \(22 \times 20 \times 20\) | 34926 | 8726 |
+| NTU-Fi HAR | Atheros CSI Tool | Human Activity Recognition | 6 | \(3 \times 114 \times 500\) | 936 | 264 |
+| NTU-Fi Human-ID | Atheros CSI Tool | Human Identification | 14 | \(3 \times 114 \times 500\) | 546 | 294 |
+
+The table shows that WiFi sensing datasets differ significantly in platform, task, number of classes, and input shape. Uni-Fi integrates these heterogeneous sources into one benchmark, enabling cross-platform, cross-dataset, and cross-task comparison.
+
+---
 
 ## **6. Experimental Results**
 
 ### **6.1 Cross-Dataset Consistency**
 
-Results show that model performance varies significantly across datasets, highlighting strong domain dependence. However, some models exhibit stable performance across multiple datasets, indicating better generalization.
+The experimental results show that model performance varies significantly across datasets. This indicates strong domain dependence in WiFi sensing. The sensing platform, number of subcarriers, antenna configuration, environment layout, task definition, and preprocessing procedure can all affect the CSI data distribution.
+
+Under the Uni-Fi data integration framework, these differences can be explicitly observed and analyzed. The following table compares the accuracy of different models across four datasets.
+
+| Model | UT-HAR Acc. (%) | Widar Acc. (%) | NTU-Fi HAR Acc. (%) | NTU-Fi Human-ID Acc. (%) |
+|---|---:|---:|---:|---:|
+| MLP | 92.00 | 67.24 | 99.69 | 93.91 |
+| CNN-5 | 97.61 | 70.19 | 98.70 | 97.14 |
+| ResNet18 | **98.11** | **71.70** | 95.31 | 96.42 |
+| ResNet50 | 97.21 | 68.56 | 99.38 | 92.91 |
+| ResNet101 | 94.99 | 68.71 | 95.31 | 88.40 |
+| RNN | 83.53 | 47.05 | 84.64 | 89.30 |
+| GRU | 94.18 | 62.50 | 97.66 | 98.96 |
+| LSTM | 87.18 | 63.35 | 97.14 | 97.19 |
+| BiLSTM | 90.19 | 63.43 | **99.69** | **99.38** |
+| CNN-GRU | 96.72 | 63.19 | 93.75 | 87.48 |
+| ViT | 96.53 | 67.72 | 93.75 | 76.84 |
+
+The table shows that no single model dominates across all datasets. ResNet18 performs best on UT-HAR and Widar, but it is not the best model on the NTU-Fi datasets. BiLSTM performs best on NTU-Fi HAR and NTU-Fi Human-ID, while CNN-5 remains competitive across multiple datasets.
+
+This result demonstrates the value of Uni-Fi as a data integration framework. Without unified preprocessing and evaluation, it would be difficult to determine whether these differences are caused by model architectures or dataset inconsistencies. Uni-Fi makes cross-dataset comparison systematic and interpretable.
 
 ### **6.2 Cross-Task Generalization**
 
-Different models show varying transferability between tasks. Lightweight architectures often demonstrate stronger generalization compared to deeper models.
+Uni-Fi further evaluates whether representations learned from one sensing task can generalize to another. Specifically, models are first trained on human activity recognition and then transferred to human identification. This simulates a realistic deployment scenario in which a system learns general sensing features from existing data and adapts them to a new user-specific task.
+
+| Model | Transfer Accuracy (%) | FLOPs (M) | Params (M) |
+|---|---:|---:|---:|
+| MLP | 84.46 | 175.24 | 175.240 |
+| CNN-5 | **96.35** | 28.24 | 0.478 |
+| ResNet18 | 85.94 | 54.19 | 11.190 |
+| ResNet50 | 79.21 | 90.67 | 23.570 |
+| ResNet101 | 68.88 | 166.85 | 42.590 |
+| RNN | 57.84 | 13.09 | 0.027 |
+| GRU | 75.89 | 39.39 | 0.079 |
+| LSTM | 71.98 | 52.54 | 0.105 |
+| BiLSTM | 80.20 | 105.09 | 0.210 |
+| CNN-GRU | 51.73 | 48.39 | 0.059 |
+| ViT | 66.20 | 501.64 | 1.054 |
+
+CNN-5 achieves the best transfer accuracy, reaching 96.35%. This suggests that shallow convolutional models can learn local CSI spatial-temporal features that are reusable across tasks. In contrast, deeper or more complex models do not necessarily provide better transferability.
+
+This result supports the central idea of Uni-Fi: WiFi sensing should not be optimized only within isolated tasks. Once different tasks are aligned under a unified schema and semantic framework, knowledge transfer across tasks becomes possible.
 
 ### **6.3 Efficiency vs Performance Trade-off**
 
-We observe that higher model complexity does not always lead to better performance. Efficient models can achieve competitive accuracy with significantly lower computational cost.
+The results show that higher model complexity does not always lead to better performance. The following table uses NTU-Fi Human-ID as an example to compare Accuracy, FLOPs, and Parameter size.
+
+| Model | Accuracy (%) | FLOPs (M) | Params (M) | Analysis |
+|---|---:|---:|---:|---|
+| MLP | 93.91 | 175.24 | 175.240 | Very large parameter size and high deployment cost |
+| CNN-5 | 97.14 | 28.24 | 0.478 | High accuracy with low computational cost |
+| ResNet18 | 96.42 | 54.19 | 11.190 | Good accuracy but higher memory cost |
+| ResNet50 | 92.91 | 90.67 | 23.570 | Increased depth brings limited benefit |
+| ResNet101 | 88.40 | 166.85 | 42.590 | High complexity with degraded generalization |
+| RNN | 89.30 | 13.09 | 0.027 | Very lightweight but lower accuracy |
+| GRU | 98.96 | 39.39 | 0.079 | High accuracy with very small parameter size |
+| LSTM | 97.19 | 52.54 | 0.105 | Strong temporal modeling ability |
+| BiLSTM | **99.38** | 105.09 | 0.210 | Best accuracy but higher computation |
+| CNN-GRU | 87.48 | 48.39 | 0.058 | Lightweight but weak on this task |
+| ViT | 76.84 | 501.64 | 1.054 | Highest computational cost but low accuracy |
+
+ViT has the highest FLOPs but performs poorly on this task. ResNet101 has a large parameter size but performs worse than lighter models such as GRU and CNN-5. In contrast, CNN-5, GRU, and BiLSTM achieve better trade-offs between prediction performance and resource cost.
+
+This suggests that WiFi sensing model selection must consider both effectiveness and deployability. For edge deployment, lightweight architectures are often more practical than highly complex models.
 
 ### **6.4 Key Observations**
 
-- Data heterogeneity strongly impacts performance
-- Model superiority is context-dependent
-- Unified evaluation reveals stable performance patterns
+First, data heterogeneity strongly affects model performance. Different CSI tools, sensing platforms, subcarrier settings, antenna configurations, environments, and task labels can significantly shift the data distribution. Therefore, one of the fundamental challenges in WiFi sensing is data integration, not only model selection.
+
+Second, model superiority is context-dependent. CNN, GRU, and BiLSTM show stable performance in several settings, but no model is universally optimal across all datasets and tasks.
+
+Third, unified evaluation reveals stable performance patterns. By using the same input format, preprocessing pipeline, and metrics, Uni-Fi makes it possible to distinguish model differences from data inconsistencies.
+
+Fourth, lightweight models are often more suitable for real deployment. High computational cost and large parameter size do not guarantee better sensing performance. Accuracy, FLOPs, and parameter size should be considered together.
+
+---
 
 ## **7. Discussion**
 
 ### **7.1 Insights from Data Integration**
 
-This work demonstrates that:
+The main contribution of Uni-Fi is the use of data integration principles to address fundamental problems in WiFi sensing. Traditional WiFi sensing research is often model-centric: it focuses on designing more complex neural networks to improve accuracy on a specific dataset. However, this approach overlooks a more basic issue: different datasets, sensing platforms, tasks, and modalities are not represented or evaluated in a unified way.
 
-- **Schema alignment** enables cross-dataset comparability
-- **Semantic association** enables contextual reasoning
-- **Data fusion** enables unified benchmarking
+Uni-Fi reorganizes WiFi sensing from the data layer. It uses **schema alignment** to map heterogeneous CSI data into standardized tensors, enabling cross-dataset comparability. It uses **semantic association** to place human activity recognition, gesture recognition, and human identification into a shared task-semantic space. It uses **data fusion** to integrate multiple CSI representations, such as amplitude, phase difference, BVP, antenna-channel features, and temporal sequences.
+
+| Data Integration Principle | Implementation in Uni-Fi | WiFi Sensing Problem Addressed |
+|---|---|---|
+| Schema alignment | Standardized CSI tensor format | Handles different platforms, dimensions, and sampling settings |
+| Semantic association | Unified task and label semantics | Connects activity, gesture, and identity recognition tasks |
+| Data fusion | Integration of amplitude, phase, BVP, antenna-channel, and temporal features | Improves robustness beyond a single representation |
+| Unified evaluation | Same Accuracy, FLOPs, and Parameter metrics | Enables fair comparison across models and datasets |
+
+Therefore, Uni-Fi should not be understood as a single deep learning model. It should be understood as a **data integration system for WiFi sensing**. Its purpose is not merely to achieve the highest accuracy on one dataset, but to build a unified framework that supports heterogeneous data processing, fair model comparison, cross-task generalization, and reduced annotation cost.
 
 ### **7.2 Limitations**
 
-- The system operates in an offline setting
-- Real-time deployment is not addressed
-- Domain generalization remains limited
+Uni-Fi currently operates mainly in an offline experimental setting. CSI data is collected, cleaned, segmented, and preprocessed before being used for model training and evaluation. Real-time streaming CSI processing is not fully addressed.
+
+Second, real-world deployment remains challenging. WiFi signals are sensitive to furniture layout, device placement, number of people, occlusion, wireless interference, and environmental changes. Offline benchmarks can reveal model performance under controlled settings, but they do not fully represent long-term stability in real environments.
+
+Third, domain generalization remains limited. Although Uni-Fi supports unified representation and transfer learning, CSI data is inherently environment-sensitive. When a model is transferred from one room to another, from one device to another, or from one user group to another, performance may still decrease.
 
 ### **7.3 Implications for Data Systems**
 
-WiFi sensing systems can be viewed as **data integration systems**:
+WiFi sensing systems can be viewed as a special type of data integration system for wireless signal data. Unlike traditional relational data, WiFi CSI is high-dimensional, temporal, noisy, and environment-dependent. However, the underlying data management problems are similar: how to unify schemas, align semantics, fuse multiple sources, and ensure comparable results.
 
-- They require unified representations across heterogeneous sources
-- They benefit from data-centric design principles
-- They enable new forms of cross-domain analytics
+Uni-Fi shows that data-centric design is essential for WiFi sensing. Instead of focusing only on individual model architectures, researchers should address heterogeneity at the data level. Only when data representation, task semantics, and evaluation protocols are unified can model comparison become trustworthy.
+
+Uni-Fi also provides a foundation for cross-domain analytics and multimodal sensing. In the future, WiFi CSI can be integrated with vision, IMU, audio, depth sensors, and environmental sensors. Through unified schema and semantic association, these modalities can complement each other and support more robust human sensing in complex real-world environments.
+
+---
 
 ## **8. Related Work**
 
 ### **8.1 Data Integration Systems**
 
-Prior work focuses on schema matching, record linkage, and data fusion for structured data.
+Traditional data integration systems focus on schema matching, record linkage, entity resolution, and data fusion. Their goal is to combine data from heterogeneous sources into a unified representation while resolving inconsistencies in fields, entities, semantics, and data quality.
+
+Uni-Fi extends these ideas to WiFi sensing. Although CSI data is not traditional structured tabular data, it still suffers from schema heterogeneity, semantic heterogeneity, and source heterogeneity. Different CSI tools produce different data dimensions, different tasks use different label spaces, and different environments cause distribution shifts. Therefore, WiFi sensing also requires data integration methods for unified representation, semantic association, and multi-source fusion.
 
 ### **8.2 RF-Based Sensing**
 
-Existing systems apply machine learning to CSI data but lack unified frameworks.
+RF-based sensing uses wireless signals to infer human activities and environmental states. WiFi CSI is an important type of RF sensing data and has been applied to human activity recognition, gesture recognition, human identification, fall detection, and people counting.
+
+Compared with RSSI, CSI provides finer-grained subcarrier-level channel information, making it more suitable for complex human sensing tasks. However, most existing RF-based sensing studies focus on task-specific models and report performance on isolated datasets. They often lack unified preprocessing pipelines and benchmark protocols, making fair comparison difficult.
+
+Uni-Fi differs from these studies by introducing a data integration framework rather than a task-specific model. It unifies data representation, task semantics, model interfaces, and evaluation metrics.
 
 ### **8.3 Benchmark Systems**
 
-Benchmarking is widely used in ML, but integration across heterogeneous sensing datasets remains limited.
+Benchmark systems are widely used in machine learning. Fields such as computer vision, natural language processing, and speech recognition rely on standard datasets and evaluation protocols to support model comparison and research progress.
+
+In contrast, WiFi sensing has lacked a unified benchmark that covers multiple platforms, tasks, and model families. Uni-Fi follows the benchmark-driven methodology but further emphasizes data integration. It evaluates models not only by Accuracy, but also by FLOPs, Parameter size, transferability, and unsupervised representation quality. This provides a more complete view of model performance, deployment feasibility, and cross-task generalization.
+
+---
 
 ## **9. Conclusion**
 
-In this project, we presented a unified framework that treats WiFi sensing as a data integration problem. By combining schema alignment, semantic association, and data fusion, we enable consistent representation and fair evaluation across heterogeneous datasets and tasks. This data-centric approach provides a foundation for systematic analysis and future research in sensing systems.
+In this project, we presented **Uni-Fi**, a unified framework that treats WiFi sensing as a data integration problem. The main challenge addressed by Uni-Fi is not only how to design a more accurate model, but also how to integrate heterogeneous WiFi sensing data from different platforms, tasks, environments, and modalities.
+
+By combining **schema alignment**, **semantic association**, and **data fusion**, Uni-Fi maps heterogeneous CSI data into standardized tensor representations. This enables consistent model input, architecture reuse across datasets, cross-task comparison, and fair evaluation under a unified protocol.
+
+Experimental results show that model performance varies significantly across datasets and tasks, indicating strong domain dependence in WiFi sensing. Lightweight models such as CNN-5, GRU, and BiLSTM often achieve better trade-offs among accuracy, FLOPs, and parameter size than more complex architectures. These findings demonstrate that WiFi sensing cannot be solved only by increasing model complexity; it requires data-centric integration and systematic evaluation.
+
+Overall, Uni-Fi provides a data integration foundation for WiFi sensing. It enables heterogeneous data to be represented consistently, different models to be compared fairly, and different sensing tasks to be analyzed within the same framework. This shifts WiFi sensing research from isolated model design toward unified data-centric system design.
+
+---
 
 ## **10. Future Work**
 
-Future directions include:
+Future work can extend Uni-Fi in several directions.
 
-- Real-time data integration pipelines
-- Domain adaptation and generalization
-- Manifold-based representation learning
-- Data augmentation and generative modeling
+First, Uni-Fi should be extended from offline benchmarking to real-time data integration pipelines. Future systems should support streaming CSI collection, online denoising, real-time tensor construction, continuous inference, and dynamic model updating.
+
+Second, domain adaptation and generalization should be further improved. Since CSI data is highly sensitive to environment, device placement, and user behavior, future work should explore domain adaptation, meta-learning, few-shot learning, and zero-shot learning to improve transferability across rooms, devices, and users.
+
+Third, manifold-based representation learning should be incorporated. CSI data is high-dimensional, but human motion may lie on lower-dimensional latent manifolds. Learning such manifolds can help Uni-Fi extract more stable, compact, and transferable representations across tasks and environments.
+
+Fourth, data augmentation and generative modeling should be developed. Labeled CSI data is expensive to collect, and manual annotation limits system scalability. Generative models, signal perturbation, synthetic CSI generation, and cross-environment sample augmentation can reduce annotation cost and improve robustness.
+
+Finally, Uni-Fi can be expanded toward multimodal data integration. WiFi CSI can be combined with vision, IMU, audio, depth sensors, and environmental sensors. Through unified schema and semantic association, these modalities can complement each other and support more reliable human sensing in complex real-world environments.
