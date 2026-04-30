@@ -1,23 +1,26 @@
-# **A Data Integration Framework for Heterogeneous WiFi Sensing: From Schema Alignment to Unified Benchmarking**
+# **Uni-Fi: A Data Integration Framework for Heterogeneous WiFi Sensing from Schema Alignment to Unified Benchmarking**
 
 ## **Abstract**
 
 WiFi-based human sensing has emerged as a promising paradigm for contactless activity recognition by leveraging Channel State Information (CSI) from commodity wireless devices. However, existing studies are fragmented due to heterogeneous data sources, diverse sensing platforms, inconsistent preprocessing pipelines, and task-specific modeling strategies. This fragmentation prevents fair comparison and systematic analysis across datasets and models.
 
-In this project, we formulate WiFi sensing as a **data integration problem** and design a unified framework that integrates heterogeneous CSI datasets into a consistent analytical pipeline. Specifically, we introduce a data integration workflow consisting of **schema alignment**, **semantic association**, and **benchmark-level data fusion**, enabling the construction of a unified representation across datasets, platforms, and tasks. On top of this integrated data layer, we implement a model-agnostic benchmarking system that supports multiple deep learning architectures and evaluation protocols.
+In this project, we formulate WiFi sensing as a **data integration problem** and propose **Uni-Fi**, a unified framework that integrates heterogeneous CSI datasets into a consistent analytical pipeline. Specifically, **Uni-Fi** introduces a data integration workflow consisting of **schema alignment**, **semantic association**, and **benchmark-level data fusion**, enabling the construction of a unified representation across datasets, platforms, and tasks. On top of this integrated data layer, **Uni-Fi** implements a model-agnostic benchmarking system that supports multiple deep learning architectures and evaluation protocols.
 
-Experimental results demonstrate that the unified framework enables fair cross-dataset and cross-task comparisons, revealing stable performance patterns that are otherwise obscured in isolated evaluations. This work highlights the importance of data-centric system design and provides a foundation for future research in integrated sensing analytics.
+Experimental results demonstrate that **Uni-Fi** enables fair cross-dataset and cross-task comparisons, revealing stable performance patterns that are otherwise obscured in isolated evaluations. This work highlights the importance of data-centric system design and provides a foundation for future research in integrated sensing analytics.
+
+---
 
 ## **1. Introduction**
+
 ### **1.1 Background**
 
 WiFi sensing leverages the interaction between wireless signals and the physical environment to infer human activities. By analyzing Channel State Information (CSI), which captures fine-grained variations in signal propagation, it is possible to perform tasks such as human activity recognition, gesture detection, and identity inference.
 
-With the increasing adoption of deep learning techniques, WiFi sensing has evolved into a data-driven paradigm. However, unlike mature domains such as computer vision, the ecosystem lacks standardized data representations and unified evaluation frameworks.
+With the increasing adoption of deep learning techniques, WiFi sensing has evolved into a data-driven paradigm. However, unlike mature domains such as computer vision, the ecosystem lacks standardized data representations and unified evaluation frameworks. **Uni-Fi** addresses this gap by introducing a data integration framework that unifies heterogeneous WiFi sensing data and supports systematic benchmarking.
 
 ### **1.2 Problem Statement: A Data Integration Perspective**
 
-From a data systems perspective, WiFi sensing suffers from severe **heterogeneity**. This heterogeneity manifests at multiple levels of the data pipeline, creating fundamental barriers to systematic research and fair evaluation.
+From a data systems perspective, WiFi sensing suffers from severe **heterogeneity**. This heterogeneity manifests at multiple levels of the data pipeline, creating fundamental barriers to systematic research and fair evaluation. **Uni-Fi** is designed to address these heterogeneity issues by treating WiFi sensing as a data integration problem rather than as a set of isolated machine learning tasks.
 
 #### **1.2.1 Schema Heterogeneity**
 
@@ -29,59 +32,73 @@ Different datasets adopt fundamentally different tensor structures and data repr
 | Widar | $[22 \times 20 \times 20]$ | Multi-stream Doppler velocity spectrogram |
 | NTU-Fi | $[3 \times 114 \times 500]$ | 3-antenna array with 114 subcarriers |
 
-This structural inconsistency means that models designed for one dataset cannot be directly applied to another. For instance, an MLP trained on UT-HAR expects a flattened input of $22,500$ dimensions ($250 \times 90$), while the same architecture for NTU-Fi requires $171,000$ dimensions ($3 \times 114 \times 500$). Such discrepancies force researchers to either redesign architectures or discard cross-dataset comparisons entirely.
+This structural inconsistency means that models designed for one dataset cannot be directly applied to another. For instance, an MLP trained on UT-HAR expects a flattened input of $22,500$ dimensions ($250 \times 90$), while the same architecture for NTU-Fi requires $171,000$ dimensions ($3 \times 114 \times 500$). Such discrepancies force researchers to either redesign architectures or discard cross-dataset comparisons entirely. **Uni-Fi** addresses this issue by aligning heterogeneous dataset schemas into a common representation.
 
 #### **1.2.2 Platform Heterogeneity**
 
-Hardware diversity introduces significant variability in CSI data characteristics. Commercial WiFi devices operate on different channel bandwidths—20MHz channels yield approximately 64 subcarriers while 40MHz channels provide up to 128. After pilot removal and guard band exclusion, the usable subcarrier count varies: UT-HAR provides 90 subcarriers, whereas NTU-Fi offers 114. Antenna configurations also differ, from single-antenna setups in UT-HAR to 3-antenna MIMO arrays in NTU-Fi datasets. Furthermore, different WiFi NICs introduce distinct noise patterns and amplitude offsets, requiring dataset-specific normalization. For instance, UT-HAR applies min-max normalization, while NTU-Fi uses z-score normalization with parameters ($\mu \approx 42.32$, $\sigma \approx 4.98$) derived from its training distribution.
+Hardware diversity introduces significant variability in CSI data characteristics. Commercial WiFi devices operate on different channel bandwidths—20MHz channels yield approximately 64 subcarriers while 40MHz channels provide up to 128. After pilot removal and guard band exclusion, the usable subcarrier count varies: UT-HAR provides 90 subcarriers, whereas NTU-Fi offers 114. Antenna configurations also differ, from single-antenna setups in UT-HAR to 3-antenna MIMO arrays in NTU-Fi datasets.
+
+Furthermore, different WiFi NICs introduce distinct noise patterns and amplitude offsets, requiring dataset-specific normalization. For instance, UT-HAR applies min-max normalization, while NTU-Fi uses z-score normalization with parameters ($\mu \approx 42.32$, $\sigma \approx 4.98$) derived from its training distribution. **Uni-Fi** handles platform heterogeneity by introducing standardized preprocessing and normalization procedures within a unified data integration pipeline.
 
 #### **1.2.3 Sampling Heterogeneity**
 
 Temporal sampling parameters differ substantially across datasets. The time steps per sample range from 250 in UT-HAR to 500 in NTU-Fi, reflecting different sampling durations or rates. Window durations for activity segmentation also vary—some datasets capture short gestures while others record longer activity sequences. These temporal misalignments prevent direct comparison of time-series features and complicate cross-dataset model transfer.
 
+**Uni-Fi** mitigates sampling heterogeneity through temporal alignment and representation standardization, allowing datasets with different temporal resolutions to be processed within a unified benchmark.
+
 #### **1.2.4 Task Heterogeneity**
 
 Different datasets target different sensing objectives. UT-HAR and NTU-Fi-HAR focus on human activity recognition with 7 and 6 classes respectively. Widar addresses gesture recognition with 22 gesture categories. NTU-Fi-HumanID targets user identification with 14 subjects. These label spaces are inherently incompatible—a model trained for activity recognition cannot be directly applied to identification without retraining or architectural modification.
+
+**Uni-Fi** addresses task heterogeneity through semantic association. Instead of treating these tasks as unrelated datasets, **Uni-Fi** organizes them under a shared task-semantic framework, enabling cross-task analysis and transfer evaluation.
 
 #### **1.2.5 Environmental Heterogeneity**
 
 CSI signals are sensitive to physical environment characteristics. Room layout, furniture placement, wall materials, and line-of-sight conditions all affect signal propagation patterns. A model trained in one environment often fails in another due to domain shift—the statistical distribution of CSI features changes across physical spaces. This environmental dependency limits the generalization of WiFi sensing models.
 
+**Uni-Fi** does not eliminate environmental dependency completely, but it exposes domain-dependent performance patterns through unified evaluation. This allows researchers to analyze how different models behave under heterogeneous sensing conditions.
+
 #### **1.2.6 Summary**
 
-The combination of schema, platform, sampling, task, and environmental heterogeneity creates a fragmented research landscape. Each dataset requires custom preprocessing pipelines and model architectures. Model performance metrics become confounded by dataset-specific factors rather than reflecting algorithmic capability. Insights gained from one dataset often do not transfer to others. This analysis motivates our data integration approach: treating WiFi sensing as a data unification problem rather than isolated machine learning tasks.
+The combination of schema, platform, sampling, task, and environmental heterogeneity creates a fragmented research landscape. Each dataset requires custom preprocessing pipelines and model architectures. Model performance metrics become confounded by dataset-specific factors rather than reflecting algorithmic capability. Insights gained from one dataset often do not transfer to others.
+
+This analysis motivates **Uni-Fi**, a data integration framework that treats WiFi sensing as a data unification problem rather than a collection of isolated machine learning tasks.
+
+---
 
 ### **1.3 Contributions**
 
-This project makes the following contributions toward a unified WiFi sensing ecosystem:
+This project makes the following contributions through **Uni-Fi**, a unified data integration framework for WiFi sensing:
 
-**Conceptual Reformulation.** We reformulate WiFi sensing as a **data integration problem** rather than a collection of isolated machine learning tasks. This paradigm shift enables systematic treatment of heterogeneity challenges that have previously been addressed in an ad-hoc manner. By drawing parallels with classical data integration concepts—schema matching, record linkage, and data fusion—we provide a principled foundation for designing sensing systems that can operate across diverse data sources.
+**Conceptual Reformulation.** **Uni-Fi** reformulates WiFi sensing as a **data integration problem** rather than a collection of isolated machine learning tasks. This paradigm shift enables systematic treatment of heterogeneity challenges that have previously been addressed in an ad-hoc manner. By drawing parallels with classical data integration concepts—schema matching, record linkage, and data fusion—**Uni-Fi** provides a principled foundation for designing sensing systems that can operate across diverse data sources.
 
-**Schema Alignment Pipeline.** We design a comprehensive **schema alignment pipeline** that transforms heterogeneous CSI datasets into a unified tensor representation $[\text{Antenna} \times \text{Subcarrier} \times \text{Time}]$. This pipeline handles dimensional mapping, temporal resampling, and normalization standardization, enabling datasets collected from different hardware platforms to be processed consistently. The alignment process preserves essential physical information while eliminating structural incompatibilities.
+**Schema Alignment Pipeline.** **Uni-Fi** designs a comprehensive **schema alignment pipeline** that transforms heterogeneous CSI datasets into a unified tensor representation $[\text{Antenna} \times \text{Subcarrier} \times \text{Time}]$. This pipeline handles dimensional mapping, temporal resampling, and normalization standardization, enabling datasets collected from different hardware platforms to be processed consistently. The alignment process preserves essential physical information while eliminating structural incompatibilities.
 
-**Semantic Association Mechanism.** We introduce a **semantic association mechanism** that extends traditional record linkage by attaching rich contextual metadata to each data sample. Beyond structural alignment, this mechanism captures dataset provenance, hardware specifications, task semantics, and environmental context. Such semantic enrichment enables fine-grained analysis of how different factors influence model performance and supports contextual reasoning in downstream applications.
+**Semantic Association Mechanism.** **Uni-Fi** introduces a **semantic association mechanism** that extends traditional record linkage by attaching rich contextual metadata to each data sample. Beyond structural alignment, this mechanism captures dataset provenance, hardware specifications, task semantics, and environmental context. Such semantic enrichment enables fine-grained analysis of how different factors influence model performance and supports contextual reasoning in downstream applications.
 
-**Benchmark-Level Data Fusion Framework.** We construct a **benchmark-level data fusion framework** that integrates multiple datasets, tasks, and evaluation protocols into a coherent analytical infrastructure. Unlike prior approaches that treat each dataset in isolation, our fusion framework supports cross-dataset comparison, multi-task learning, and systematic evaluation under controlled conditions. This infrastructure facilitates reproducible research and enables meaningful performance benchmarking.
+**Benchmark-Level Data Fusion Framework.** **Uni-Fi** constructs a **benchmark-level data fusion framework** that integrates multiple datasets, tasks, and evaluation protocols into a coherent analytical infrastructure. Unlike prior approaches that treat each dataset in isolation, **Uni-Fi** supports cross-dataset comparison, multi-task learning, and systematic evaluation under controlled conditions. This infrastructure facilitates reproducible research and enables meaningful performance benchmarking.
 
-**Unified Evaluation System.** We implement a **unified evaluation system** that supports multiple deep learning architectures—including MLP, CNN, RNN variants (LSTM, GRU, BiLSTM), and Transformer-based models—under identical experimental conditions. By decoupling model design from data processing, we ensure that performance differences reflect algorithmic choices rather than implementation artifacts. The system provides standardized metrics (accuracy, FLOPs, parameter count) for comprehensive assessment.
+**Unified Evaluation System.** **Uni-Fi** implements a **unified evaluation system** that supports multiple deep learning architectures—including MLP, CNN, RNN variants (LSTM, GRU, BiLSTM), and Transformer-based models—under identical experimental conditions. By decoupling model design from data processing, **Uni-Fi** ensures that performance differences reflect algorithmic choices rather than implementation artifacts. The system provides standardized metrics, including accuracy, FLOPs, and parameter count, for comprehensive assessment.
+
+---
 
 ## **2. System Overview**
 
 ### **2.1 Architecture**
 
-The system consists of a multi-stage data integration pipeline that transforms heterogeneous WiFi sensing data into a unified analytical framework. As illustrated in Figure 1, the architecture comprises four principal layers:
+**Uni-Fi** consists of a multi-stage data integration pipeline that transforms heterogeneous WiFi sensing data into a unified analytical framework. As illustrated in Figure 1, **Uni-Fi** comprises four principal layers:
 
-**Data Source Layer.** The foundation of the system accommodates multiple heterogeneous CSI datasets collected from diverse hardware platforms. Currently, the framework supports four representative datasets: UT-HAR (single-antenna, 90 subcarriers), Widar (Doppler velocity spectrogram), NTU-Fi-HAR (3-antenna activity recognition), and NTU-Fi-HumanID (3-antenna identification). Each dataset introduces unique tensor dimensions, sampling rates, and label schemas, representing the full spectrum of heterogeneity challenges in WiFi sensing research.
+**Data Source Layer.** The foundation of **Uni-Fi** accommodates multiple heterogeneous CSI datasets collected from diverse hardware platforms. Currently, **Uni-Fi** supports four representative datasets: UT-HAR, Widar, NTU-Fi-HAR, and NTU-Fi-HumanID. Each dataset introduces unique tensor dimensions, sampling rates, and label schemas, representing the full spectrum of heterogeneity challenges in WiFi sensing research.
 
-**Data Integration Layer.** This layer implements the core transformation pipeline, consisting of three sequential stages:
+**Data Integration Layer.** This layer implements the core transformation pipeline of **Uni-Fi**, consisting of three sequential stages:
 
-1. **Schema Alignment Module** resolves structural heterogeneity by mapping diverse tensor shapes to a canonical representation. The module handles dimensional mapping (antenna, subcarrier, time), temporal resampling for alignment, and normalization standardization across platforms.
+1. **Schema Alignment Module** resolves structural heterogeneity by mapping diverse tensor shapes to a canonical representation. The module handles dimensional mapping, temporal resampling, and normalization standardization across platforms.
 
 2. **Semantic Association Module** enriches aligned data with contextual metadata, including dataset provenance, hardware specifications, task type, and environmental conditions. This metadata enables fine-grained analysis and supports downstream reasoning.
 
 3. **Data Fusion Module** integrates aligned and annotated data into a unified benchmark view, supporting cross-dataset comparison and multi-task evaluation.
 
-**Model Abstraction Layer.** Above the integrated data layer, the system provides a model-agnostic interface that decouples architecture design from data processing. This layer supports 11 deep learning architectures spanning five paradigm families:
+**Model Abstraction Layer.** Above the integrated data layer, **Uni-Fi** provides a model-agnostic interface that decouples architecture design from data processing. This layer supports 11 deep learning architectures spanning five paradigm families:
 
 | Paradigm | Architectures | Characteristics |
 |----------|--------------|-----------------|
@@ -93,37 +110,37 @@ The system consists of a multi-stage data integration pipeline that transforms h
 
 Each architecture is adapted for specific dataset dimensions through custom input reshape layers and output classifiers, while sharing consistent training protocols.
 
-**Evaluation Layer.** The topmost layer implements unified evaluation protocols, including standardized metrics (accuracy, FLOPs, parameter count), consistent data splitting strategies, and reproducible training configurations. This ensures that performance comparisons reflect algorithmic differences rather than experimental artifacts.
-
-![image-20260430000322873](C:\Users\gary\AppData\Roaming\Typora\typora-user-images\image-20260430000322873.png)
+**Evaluation Layer.** The topmost layer of **Uni-Fi** implements unified evaluation protocols, including standardized metrics, consistent data splitting strategies, and reproducible training configurations. This ensures that performance comparisons reflect algorithmic differences rather than experimental artifacts.
 
 ### **2.2 Design Principles**
 
-The framework is guided by four foundational principles derived from data integration theory:
+**Uni-Fi** is guided by four foundational principles derived from data integration theory:
 
-**Data-Centric Design.** Unlike conventional approaches that prioritize model innovation, this framework establishes data consistency as the primary design objective. All preprocessing, normalization, and transformation operations are standardized before model training begins. This principle recognizes that in heterogeneous sensing environments, data inconsistencies—not model limitations—are often the primary source of performance variance.
+**Data-Centric Design.** Unlike conventional approaches that prioritize model innovation, **Uni-Fi** establishes data consistency as the primary design objective. All preprocessing, normalization, and transformation operations are standardized before model training begins. This principle recognizes that in heterogeneous sensing environments, data inconsistencies—not model limitations—are often the primary source of performance variance.
 
-**Modularity.** The system enforces strict separation between data processing, model definition, and evaluation components. Each module operates independently through well-defined interfaces, enabling researchers to modify one component without cascading changes. For instance, adding a new dataset requires only extending the data loader, without modifying model architectures or evaluation scripts.
+**Modularity.** **Uni-Fi** enforces strict separation between data processing, model definition, and evaluation components. Each module operates independently through well-defined interfaces, enabling researchers to modify one component without cascading changes. For instance, adding a new dataset requires only extending the data loader, without modifying model architectures or evaluation scripts.
 
-**Reproducibility.** Every experimental configuration is fully specified and deterministic. Training hyperparameters (learning rate $10^{-3}$, Adam optimizer) are fixed across experiments. Training batch size is consistently set to 64 across all datasets, while test batch sizes are adapted per dataset (256 for UT-HAR, 128 for Widar, 64 for NTU-Fi datasets). Dataset splits, normalization parameters, and training epochs are documented in the implementation, ensuring that reported results can be independently verified and replicated.
+**Reproducibility.** Every experimental configuration in **Uni-Fi** is fully specified and deterministic. Training hyperparameters are fixed across experiments, and dataset splits, normalization parameters, and training epochs are documented in the implementation, ensuring that reported results can be independently verified and replicated.
 
-**Comparability.** The framework eliminates confounding factors that traditionally obscure fair comparison. When evaluating two models, they receive identically preprocessed data, train for comparable epochs, and report metrics computed under identical protocols. This enables meaningful statements such as "Model A achieves 5% higher accuracy than Model B on Dataset X" without qualification about preprocessing differences.
+**Comparability.** **Uni-Fi** eliminates confounding factors that traditionally obscure fair comparison. When evaluating two models, they receive identically preprocessed data, train under comparable settings, and report metrics computed under identical protocols. This enables meaningful performance comparisons without qualification about preprocessing differences.
 
 ### **2.3 Extensibility**
 
-The architecture supports seamless extension in three dimensions:
+The architecture of **Uni-Fi** supports seamless extension in three dimensions:
 
-**Dataset Extension.** New CSI datasets can be integrated by implementing a standard data loader interface that returns tensors in the canonical schema. The modular design requires no modification to existing model or evaluation code.
+**Dataset Extension.** New CSI datasets can be integrated into **Uni-Fi** by implementing a standard data loader interface that returns tensors in the canonical schema. The modular design requires no modification to existing model or evaluation code.
 
-**Model Extension.** Novel architectures can be added by implementing the standard forward-backward interface. Custom reshape layers handle input dimension adaptation, while shared training loops eliminate implementation variation.
+**Model Extension.** Novel architectures can be added to **Uni-Fi** by implementing the standard forward-backward interface. Custom reshape layers handle input dimension adaptation, while shared training loops eliminate implementation variation.
 
-**Task Extension.** Beyond supervised classification, the framework architecture accommodates self-supervised learning paradigms. A parallel encoder design supports contrastive pretraining on unlabeled CSI data, followed by supervised fine-tuning on target tasks. This extensibility enables exploration of transfer learning and domain adaptation scenarios.
+**Task Extension.** Beyond supervised classification, **Uni-Fi** accommodates self-supervised learning paradigms. A parallel encoder design supports contrastive pretraining on unlabeled CSI data, followed by supervised fine-tuning on target tasks. This extensibility enables exploration of transfer learning and domain adaptation scenarios.
+
+---
 
 ## **3. Data Integration Framework**
 
 ### **3.1 Heterogeneity Analysis**
 
-The input data originates from multiple datasets collected under fundamentally different conditions. We systematically characterize the heterogeneity across four integrated datasets:
+The input data integrated by **Uni-Fi** originates from multiple datasets collected under fundamentally different conditions. We systematically characterize the heterogeneity across four integrated datasets:
 
 | Dataset | Tensor Shape | Task | Classes | Platform |
 |---------|-------------|------|---------|----------|
@@ -132,77 +149,47 @@ The input data originates from multiple datasets collected under fundamentally d
 | NTU-Fi-HAR | $[3 \times 114 \times 500]$ | Activity Recognition | 6 | 802.11n device |
 | NTU-Fi-HumanID | $[3 \times 114 \times 500]$ | Identification | 14 | 802.11n device |
 
-These datasets exhibit heterogeneity at four levels: (1) **structural**—tensor dimensions differ by factors of up to 8× in spatial channels and 2× in temporal resolution; (2) **semantic**—label spaces are incompatible across tasks; (3) **platform**—different hardware introduces distinct noise characteristics; (4) **environmental**—data collection occurs in different physical spaces. Direct integration is infeasible without systematic transformation.
+These datasets exhibit heterogeneity at four levels: structural, semantic, platform, and environmental. Direct integration is infeasible without systematic transformation. **Uni-Fi** addresses this problem by applying schema alignment, semantic association, and benchmark-level data fusion.
 
 ### **3.2 Schema Alignment**
 
-To address schema heterogeneity, we design a unified canonical representation:
+To address schema heterogeneity, **Uni-Fi** designs a unified canonical representation:
 
-$$\mathcal{T}_{\text{CSI}} = [\text{Antenna} \times \text{Subcarrier} \times \text{Time}]$$
+$$
+\mathcal{T}_{\text{Uni-Fi}} = [\text{Antenna} \times \text{Subcarrier} \times \text{Time}]
+$$
 
 This representation captures three fundamental aspects of CSI signals:
 
-- **Spatial diversity** (antenna dimension): MIMO configurations provide multiple independent signal paths, enabling spatial feature extraction and multipath separation.
+- **Spatial diversity**: the antenna dimension provides multiple independent signal paths.
+- **Frequency-domain characteristics**: the subcarrier dimension captures amplitude and phase attenuation across OFDM subcarriers.
+- **Temporal dynamics**: the time dimension captures motion-induced variations across sequential CSI packets.
 
-- **Frequency-domain characteristics** (subcarrier dimension): OFDM modulation divides the channel into orthogonal subcarriers, each experiencing distinct amplitude and phase attenuation.
+The alignment process in **Uni-Fi** involves three operations:
 
-- **Temporal dynamics** (time dimension): Sequential CSI packets capture motion-induced variations at the sampling frequency.
+1. **Dimensional Mapping**: Each dataset's native tensor is mapped to the canonical schema through permutation and reshaping.
 
-The alignment process involves three operations:
+2. **Temporal Resampling**: When temporal alignment is required for cross-dataset comparison, interpolation resamples time series to a common resolution.
 
-1. **Dimensional Mapping**: Each dataset's native tensor is mapped to the canonical schema through permutation and reshaping. For UT-HAR, the single antenna dimension is preserved as $[1 \times 90 \times 250]$. For NTU-Fi datasets, the 3-antenna configuration is maintained as $[3 \times 114 \times 500]$.
-
-2. **Temporal Resampling**: When temporal alignment is required for cross-dataset comparison, linear interpolation resamples time series to a common resolution. The resampling factor is computed as $r = T_{\text{target}} / T_{\text{source}}$.
-
-3. **Representation Preservation**: Each dataset retains its native representation format. Widar uses Doppler velocity spectrograms which capture velocity distribution across time and frequency, requiring direct reshape to $[22 \times 20 \times 20]$ without conversion. NTU-Fi and UT-HAR use standard CSI amplitude matrices, preserving physical interpretability.
+3. **Representation Preservation**: Each dataset retains its native representation format when necessary. For example, Widar uses Doppler velocity spectrograms, while NTU-Fi and UT-HAR use standard CSI amplitude matrices.
 
 ### **3.3 Data Cleaning and Normalization**
 
-We implement a four-stage preprocessing pipeline that eliminates platform-specific artifacts while preserving signal characteristics:
+**Uni-Fi** implements a four-stage preprocessing pipeline that eliminates platform-specific artifacts while preserving signal characteristics:
 
-**Stage 1: Amplitude Extraction.** CSI comprises both amplitude and phase components. However, raw phase measurements suffer from severe instability due to carrier frequency offset (CFO), sampling time offset (STO), and phase noise. We extract amplitude-only representations to ensure stable features:
+**Stage 1: Amplitude Extraction.** CSI comprises both amplitude and phase components. Since raw phase measurements are often unstable due to carrier frequency offset, sampling time offset, and phase noise, **Uni-Fi** extracts amplitude-only representations when stable sensing features are required.
 
-$$|\mathbf{H}(t, f)| = \sqrt{\Re^2(\mathbf{H}) + \Im^2(\mathbf{H})}$$
+**Stage 2: Data Reshape and Alignment.** For datasets with different native dimensions, **Uni-Fi** performs dimensional alignment before tensor construction. For example, NTU-Fi data can be reshaped into the standard $[3 \times 114 \times 500]$ format, representing 3 antennas, 114 subcarriers, and 500 time steps.
 
-This extraction is implemented in dataset-specific loaders: NTU-Fi datasets provide pre-extracted amplitude data (`train_amp/`, `test_amp/` directories), while UT-HAR requires on-demand extraction.
+**Stage 3: Dataset-Specific Normalization.** **Uni-Fi** applies normalization schemes according to dataset-specific hardware characteristics and data distributions. UT-HAR may use min-max normalization, while NTU-Fi and Widar may use z-score normalization with dataset-specific statistics. This ensures stable training while preserving physical signal characteristics.
 
-**Stage 2: Data Reshape and Alignment.** For NTU-Fi datasets, raw CSI data from MATLAB files undergoes dimensional alignment before tensor construction. The implementation applies selective sampling (`x[:,::4]`) to align data dimensions, followed by reshape operation to construct the canonical tensor format:
+**Stage 4: Tensor Construction.** Normalized data is packaged into consistent tensor datasets and exposed through unified data loader interfaces. This ensures that downstream models can consume data without dataset-specific preprocessing logic.
 
-```python
-x = x[:,::4]        # Dimensional alignment
-x = x.reshape(3, 114, 500)  # Canonical tensor format
-```
+### **3.4 Semantic Association**
 
-This process transforms raw CSI matrices into the standard $[3 \times 114 \times 500]$ format representing 3 antennas, 114 subcarriers, and 500 time steps.
+Beyond structural alignment, **Uni-Fi** implements a semantic association mechanism that enriches each data sample with contextual metadata. This extends traditional record linkage by linking CSI samples to their sensing context.
 
-**Stage 3: Dataset-Specific Normalization.** Each dataset applies its own normalization scheme based on hardware characteristics and data distribution:
-
-- **UT-HAR**: Min-max normalization scales amplitude to $[0, 1]$ range:
-$$\tilde{x} = \frac{x - x_{\min}}{x_{\max} - x_{\min}}$$
-
-- **NTU-Fi**: Z-score normalization with precomputed statistics:
-$$\tilde{x} = \frac{x - 42.32}{4.98}$$
-These parameters ($\mu \approx 42.32$, $\sigma \approx 4.98$) are derived from the training dataset distribution.
-
-- **Widar**: Z-score normalization with spectrogram-specific parameters:
-$$\tilde{x} = \frac{x - 0.0025}{0.0119}$$
-
-These normalization schemes ensure consistent amplitude ranges within each dataset, facilitating stable model training while preserving physical signal characteristics.
-
-**Stage 4: Tensor Construction.** Normalized data is packaged into PyTorch tensor datasets with consistent interfaces:
-
-```python
-TensorDataset(X_train, y_train)  # Training set
-TensorDataset(X_test, y_test)    # Test set
-```
-
-Batch sizes are configured per dataset for optimal training stability and evaluation throughput: 64 for training across all datasets (enabling stable gradient estimation with sufficient batch diversity); test batch sizes vary by dataset size—256 for UT-HAR, 128 for Widar, and 64 for NTU-Fi datasets—to balance memory efficiency and inference speed.
-
-### **3.4 Semantic Association (Generalized Record Linkage)**
-
-Beyond structural alignment, we implement a semantic association mechanism that enriches each data sample with contextual metadata. This extends traditional record linkage—which links records across databases based on key attributes—to link CSI samples to their sensing context:
-
-**Metadata Schema.** Each sample $\mathbf{x}_i$ is associated with a metadata vector $\mathbf{m}_i$ containing:
+Each sample is associated with metadata such as:
 
 | Attribute | Values | Purpose |
 |-----------|--------|---------|
@@ -212,50 +199,25 @@ Beyond structural alignment, we implement a semantic association mechanism that 
 | `tensor_shape` | Native dimensions | Architecture adaptation |
 | `num_epochs` | Recommended training epochs | Training protocol |
 
-**Association Implementation.** The metadata is embedded in the data loading pipeline through a configuration dictionary:
-
-```python
-classes = {
-    'UT_HAR_data': 7,
-    'NTU-Fi-HumanID': 14,
-    'NTU-Fi_HAR': 6,
-    'Widar': 22
-}
-```
-
-This configuration drives model instantiation, ensuring that output layers match the correct number of classes for each task. Training epochs are configured per dataset and per model: UT-HAR typically uses 200 epochs for CNN-based models and 200-3000 for RNN variants; NTU-Fi-HAR uses 30-100 epochs depending on model complexity; NTU-Fi-HumanID requires 50-200 epochs; Widar ranges from 30-500 epochs across different architectures. These variations reflect differences in dataset size, model convergence characteristics, and task complexity.
-
-**Semantic Querying.** The association mechanism enables contextual queries such as "evaluate all models on identification tasks" or "compare CNN architectures across activity recognition datasets." This capability supports systematic benchmarking that was previously impossible with isolated dataset evaluations.
+This metadata allows **Uni-Fi** to instantiate task-specific output layers, select appropriate training protocols, and perform contextual analysis. For example, **Uni-Fi** can support queries such as “evaluate all models on identification tasks” or “compare CNN architectures across activity recognition datasets.”
 
 ### **3.5 Data Fusion**
 
-After alignment and association, we construct a unified analytical framework that integrates heterogeneous data sources. The fusion process operates at three levels:
+After alignment and association, **Uni-Fi** constructs a unified analytical framework that integrates heterogeneous data sources. The fusion process operates at three levels:
 
-**Level 1: Dataset-Level Fusion.** Multiple datasets are integrated into a unified benchmark system through the `load_data_n_model` interface. This function accepts dataset identifiers and model names, returning standardized data loaders and appropriately configured models:
+**Level 1: Dataset-Level Fusion.** Multiple datasets are integrated into **Uni-Fi** through a unified data loading interface. This ensures that all datasets share identical loader semantics, enabling cross-dataset comparison without code modification.
 
-```python
-train_loader, test_loader, model, epochs = load_data_n_model(dataset, model, root)
-```
+**Level 2: Task-Level Fusion.** For multi-task scenarios, **Uni-Fi** supports dataset concatenation and shared representation learning. This enables self-supervised pretraining on combined datasets, followed by supervised fine-tuning on target tasks.
 
-The unified interface ensures that all datasets share identical data loader semantics, enabling cross-dataset comparison without code modification.
+**Level 3: Model-Level Fusion.** **Uni-Fi** supports multiple architectures across all datasets, creating a model-dataset evaluation matrix. Each configuration shares identical training protocols, ensuring that performance differences reflect architectural choices rather than implementation variations.
 
-**Level 2: Task-Level Fusion.** For multi-task scenarios, we implement dataset concatenation:
+**Global Benchmark View.** The fusion result of **Uni-Fi** is a coherent benchmark system where:
 
-```python
-unsupervised_train = ConcatDataset([HAR_train, HAR_test])
-```
+- Any supported model can be evaluated on any integrated dataset through a unified interface.
+- Performance metrics are computed under identical protocols.
+- Results are directly comparable without qualification about preprocessing differences.
 
-This enables self-supervised pretraining on combined datasets, followed by supervised fine-tuning on target tasks. The parallel encoder architecture (see Section 4.2) supports contrastive learning across fused datasets.
-
-**Level 3: Model-Level Fusion.** The unified framework supports 11 architectures across all datasets, creating a model-dataset matrix of $11 \times 4 = 44$ experimental configurations. Each configuration shares identical training protocols (Adam optimizer, cross-entropy loss), ensuring that performance differences reflect architectural choices rather than implementation variations.
-
-**Global Benchmark View.** The fusion result is a coherent benchmark system where:
-
-- Any model can be evaluated on any dataset through a single command-line invocation
-- Performance metrics are computed under identical protocols
-- Results are directly comparable without qualification about preprocessing differences
-
-This global view transforms WiFi sensing from a collection of isolated experiments into a systematic, integrated research domain.
+Through this global benchmark view, **Uni-Fi** transforms WiFi sensing from a collection of isolated experiments into a systematic, integrated research domain.
 
 ## **4. Unified Representation and Modeling Interface**
 
