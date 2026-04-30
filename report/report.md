@@ -265,9 +265,9 @@ The core challenge in WiFi sensing is not only model accuracy, but also the stro
 
 To address this problem, **Uni-Fi** adopts a data integration perspective and first defines a standardized input interface. All processed CSI data are mapped into fixed-size tensors:
 
-\[
+$$
 X \in \mathbb{R}^{N_a \times N_s \times T}
-\]
+$$
 
 where \(N_a\) denotes the number of antenna pairs or channels, \(N_s\) denotes the number of subcarriers, and \(T\) denotes the temporal packet length.
 
